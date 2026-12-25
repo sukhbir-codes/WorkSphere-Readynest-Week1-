@@ -23,9 +23,9 @@ Low-fidelity structural blueprints for the four primary WorkSphere screens, cove
 |            |  [            Sign In               ]  |            |
 |            +----------------------------------------+            |
 +------------------------------------------------------------------+
-
+```
 ## 2. Admin Dashboard
-
+```text
 +------------------------------------------------------------------+
 | WorkSphere          [Search...]         [Role: Admin]  [Logout]  |
 +----------------+-------------------------------------------------+
@@ -45,9 +45,10 @@ Low-fidelity structural blueprints for the four primary WorkSphere screens, cove
 |                |  | Team Beta  | 4 Projects | 60% Complete    |  |
 |                |  +-------------------------------------------+  |
 +----------------+-------------------------------------------------+
+```
 
 ## 3. Manager Dashboard
-
+```text
 +------------------------------------------------------------------+
 | WorkSphere          [Search...]        [Role: Manager] [Logout]  |
 +----------------+-------------------------------------------------+
@@ -64,9 +65,10 @@ Low-fidelity structural blueprints for the four primary WorkSphere screens, cove
 |                |  Employee Leave Requests (My Team Only)         |
 |                |  [A. Kumar — 1 Day Sick Leave]   [Approve] [No] |
 +----------------+-------------------------------------------------+
+```
 
 ## 4. Employee Dashboard
-
+```text
 +------------------------------------------------------------------+
 | WorkSphere          [Search...]       [Role: Employee] [Logout]  |
 +----------------+-------------------------------------------------+
@@ -83,3 +85,4 @@ Low-fidelity structural blueprints for the four primary WorkSphere screens, cove
 |                |  [Log Attendance Today]  [Request Leave]        |
 |                |  [View Salary Slip]      [Submit Resignation]   |
 +----------------+-------------------------------------------------+
+```
