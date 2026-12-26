@@ -135,6 +135,39 @@ export default function App() {
       });
     }
   }
+  async function handleMoveStatus(taskId, newStatus) {
+    // Optimistically update UI first so it feels instant
+    setTasks((prev) =>
+      prev.map((t) => (t.id === taskId ? { ...t, status: newStatus } : t))
+    );
+
+    try {
+      const res = await fetch(`${API_URL}/${taskId}/status`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ status: newStatus }),
+      });
+      if (!res.ok) throw new Error("Failed to update status");
+      setApiStatus("live");
+    } catch {
+      setApiStatus("offline");
+    }
+  }
+
+  async function handleDeleteTask(taskId) {
+    // Optimistically remove from UI
+    setTasks((prev) => prev.filter((t) => t.id !== taskId));
+
+    try {
+      const res = await fetch(`${API_URL}/${taskId}`, {
+        method: "DELETE",
+      });
+      if (!res.ok) throw new Error("Failed to delete task");
+      setApiStatus("live");
+    } catch {
+      setApiStatus("offline");
+    }
+  }
 
   // 1. Login Page
   if (!user) {
@@ -352,6 +385,42 @@ export default function App() {
                       <div className="flex items-center justify-between text-[11px] text-slate-500 mt-3 pt-2 border-t border-slate-100">
                         <span>{task.assignedTo}</span>
                         <span>{task.dueDate}</span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 mt-3 pt-2 border-t border-slate-100">
+                        <div className="flex gap-1">
+                          {task.status !== "TODO" && (
+                            <button
+                              onClick={() =>
+                                handleMoveStatus(
+                                  task.id,
+                                  task.status === "DONE" ? "IN_PROGRESS" : "TODO"
+                                )
+                              }
+                              className="text-[10px] font-medium px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer"
+                            >
+                              ← Back
+                            </button>
+                          )}
+                          {task.status !== "DONE" && (
+                            <button
+                              onClick={() =>
+                                handleMoveStatus(
+                                  task.id,
+                                  task.status === "TODO" ? "IN_PROGRESS" : "DONE"
+                                )
+                              }
+                              className="text-[10px] font-medium px-2 py-1 rounded bg-cyan-50 hover:bg-cyan-100 text-cyan-700 cursor-pointer"
+                            >
+                              Move →
+                            </button>
+                          )}
+                        </div>
+                        <button
+                          onClick={() => handleDeleteTask(task.id)}
+                          className="text-[10px] font-medium px-2 py-1 rounded text-rose-600 hover:bg-rose-50 cursor-pointer"
+                        >
+                          Delete
+                        </button>
                       </div>
                     </div>
                   ))}
