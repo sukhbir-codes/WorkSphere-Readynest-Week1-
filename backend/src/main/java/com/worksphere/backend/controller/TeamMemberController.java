@@ -1,0 +1,33 @@
+package com.worksphere.backend.controller;
+
+import com.worksphere.backend.dto.member.MemberResponse;
+import com.worksphere.backend.service.TeamMemberService;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/members")
+public class TeamMemberController {
+
+    private final TeamMemberService memberService;
+
+    public TeamMemberController(TeamMemberService memberService) {
+        this.memberService = memberService;
+    }
+
+    @GetMapping
+    public List<MemberResponse> getAllMembers() {
+        return memberService.getActiveMembers();
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Void> deactivateMember(@PathVariable Long id, Authentication auth) {
+        memberService.deactivateMember(id, auth.getName());
+        return ResponseEntity.noContent().build();
+    }
+}

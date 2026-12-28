@@ -1,29 +1,52 @@
 package com.worksphere.backend.controller;
-import com.worksphere.backend.model.Task;
+
+import com.worksphere.backend.dto.task.CreateTaskRequest;
+import com.worksphere.backend.dto.task.TaskResponse;
+import com.worksphere.backend.dto.task.UpdateTaskStatusRequest;
 import com.worksphere.backend.service.TaskService;
+import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
-import java.util.*;
+
+import java.util.List;
+
 @RestController
 @RequestMapping("/api/tasks")
-@CrossOrigin(origins="*")
 public class TaskController {
+
     private final TaskService taskService;
-    public TaskController(TaskService taskService){
-        this.taskService=taskService;
+
+    public TaskController(TaskService taskService) {
+        this.taskService = taskService;
     }
+
     @GetMapping
-    public ResponseEntity<List<Task>> getTasks(){
-        return ResponseEntity.ok(taskService.getAllTasks());
+    public List<TaskResponse> getTasks(Authentication auth) {
+        return taskService.getTasksForUser(auth.getName());
     }
+
     @PostMapping
-    public ResponseEntity<?> createTask(@RequestBody Task task){
-        try{
-            Task created=taskService.createTask(task);
-            return ResponseEntity.status(HttpStatus.CREATED).body(created);
-        }catch(IllegalArgumentException e){
-            return ResponseEntity.badRequest().body(Map.of("error",e.getMessage()));
-        }
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    public ResponseEntity<TaskResponse> create(@Valid @RequestBody CreateTaskRequest req, Authentication auth) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(taskService.createTask(req, auth.getName()));
+    }
+
+    @PatchMapping("/{id}/status")
+    public ResponseEntity<TaskResponse> updateStatus(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateTaskStatusRequest req,
+            Authentication auth
+    ) {
+        return ResponseEntity.ok(taskService.updateStatus(id, req.status(), auth.getName()));
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    public ResponseEntity<Void> delete(@PathVariable Long id, Authentication auth) {
+        taskService.deleteTask(id, auth.getName());
+        return ResponseEntity.noContent().build();
     }
 }
