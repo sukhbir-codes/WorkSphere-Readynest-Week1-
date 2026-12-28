@@ -29,7 +29,7 @@ public class ProjectService {
         this.memberRepository = memberRepository;
         this.auditLogService = auditLogService;
     }
-
+    @Transactional(readOnly = true)
     public List<ProjectResponse> getAllProjects() {
         return projectRepository.findAllByOrderByCreatedAtDesc().stream()
                 .map(ProjectResponse::from)

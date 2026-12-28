@@ -1,7 +1,10 @@
 package com.worksphere.backend.controller;
 
+import com.worksphere.backend.dto.member.CreateMemberRequest;
 import com.worksphere.backend.dto.member.MemberResponse;
 import com.worksphere.backend.service.TeamMemberService;
+import jakarta.validation.Valid;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -20,8 +23,18 @@ public class TeamMemberController {
     }
 
     @GetMapping
-    public List<MemberResponse> getAllMembers() {
-        return memberService.getActiveMembers();
+    public List<MemberResponse> getAllMembers(Authentication auth) {
+        return memberService.getMembersForUser(auth.getName());
+    }
+
+    @PostMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    public ResponseEntity<MemberResponse> createMember(
+            @Valid @RequestBody CreateMemberRequest req,
+            Authentication auth
+    ) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(memberService.createMember(req, auth.getName()));
     }
 
     @DeleteMapping("/{id}")

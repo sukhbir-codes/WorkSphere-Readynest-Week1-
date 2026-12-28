@@ -32,6 +32,7 @@ public class TaskService {
         this.auditLogService = auditLogService;
     }
 
+    @Transactional(readOnly = true)
     public List<TaskResponse> getTasksForUser(String email) {
         TeamMember user = memberRepository.findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + email));

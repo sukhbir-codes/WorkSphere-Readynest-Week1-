@@ -31,6 +31,7 @@ public class LeaveRequestService {
         this.auditLogService = auditLogService;
     }
 
+    @Transactional(readOnly = true)
     public List<LeaveResponse> getLeaveRequests(String email) {
         TeamMember user = memberRepository.findByEmail(email)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + email));
