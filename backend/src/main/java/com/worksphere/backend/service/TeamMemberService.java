@@ -7,6 +7,7 @@ import com.worksphere.backend.model.ApprovalStatus;
 import com.worksphere.backend.model.Role;
 import com.worksphere.backend.model.TeamMember;
 import com.worksphere.backend.repository.TeamMemberRepository;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -55,12 +56,23 @@ public class TeamMemberService {
     }
 
     @Transactional(readOnly = true)
-    public List<MemberResponse> getPendingMembers() {
-        return memberRepository
-                .findByActiveTrueAndApprovalStatusOrderByNameAsc(ApprovalStatus.PENDING)
-                .stream()
-                .map(MemberResponse::from)
-                .toList();
+    public List<MemberResponse> getPendingMembersForUser(String email) {
+        TeamMember current = memberRepository.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + email));
+
+        List<TeamMember> pending = memberRepository
+                .findByActiveTrueAndApprovalStatusOrderByNameAsc(ApprovalStatus.PENDING);
+
+        if (current.getRole() == Role.ADMIN) {
+            return pending.stream().map(MemberResponse::from).toList();
+        }
+        if (current.getRole() == Role.MANAGER) {
+            return pending.stream()
+                    .filter(m -> m.getRole() == Role.EMPLOYEE)
+                    .map(MemberResponse::from)
+                    .toList();
+        }
+        return List.of();
     }
 
     @Transactional
@@ -68,20 +80,30 @@ public class TeamMemberService {
         if (status == ApprovalStatus.PENDING) {
             throw new IllegalArgumentException("Approval status must be APPROVED or REJECTED");
         }
+        TeamMember actor = memberRepository.findByEmail(actorEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + actorEmail));
+
         TeamMember member = memberRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Team member not found: " + id));
+
+        if (actor.getRole() == Role.MANAGER && member.getRole() != Role.EMPLOYEE) {
+            throw new AccessDeniedException("Managers can only approve or reject EMPLOYEE accounts");
+        }
 
         member.setApprovalStatus(status);
         if (status == ApprovalStatus.REJECTED) {
             member.setActive(false);
+        } else if (actor.getRole() == Role.MANAGER && member.getManager() == null) {
+            member.setManager(actor);
         }
+
         TeamMember saved = memberRepository.save(member);
         auditLogService.record(
                 actorEmail,
                 "APPROVAL_" + status.name(),
                 "TeamMember",
                 id,
-                "Marked " + member.getEmail() + " as " + status
+                "Marked " + member.getEmail() + " (" + member.getRole() + ") as " + status
         );
         return MemberResponse.from(saved);
     }

@@ -1,5 +1,6 @@
 package com.worksphere.backend.controller;
 
+import com.worksphere.backend.dto.member.ApprovalRequest;
 import com.worksphere.backend.dto.member.CreateMemberRequest;
 import com.worksphere.backend.dto.member.MemberResponse;
 import com.worksphere.backend.service.TeamMemberService;
@@ -25,6 +26,22 @@ public class TeamMemberController {
     @GetMapping
     public List<MemberResponse> getAllMembers(Authentication auth) {
         return memberService.getMembersForUser(auth.getName());
+    }
+
+    @GetMapping("/pending")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    public List<MemberResponse> getPendingMembers(Authentication auth) {
+        return memberService.getPendingMembersForUser(auth.getName());
+    }
+
+    @PatchMapping("/{id}/approval")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    public ResponseEntity<MemberResponse> reviewMember(
+            @PathVariable Long id,
+            @Valid @RequestBody ApprovalRequest req,
+            Authentication auth
+    ) {
+        return ResponseEntity.ok(memberService.reviewMember(id, req.status(), auth.getName()));
     }
 
     @PostMapping

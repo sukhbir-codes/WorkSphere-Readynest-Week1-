@@ -21,10 +21,10 @@ export default function TeamPage() {
 
   useEffect(() => {
     api.getMembers().then(setMembers).catch((err) => setError(err.message));
-    if (isAdmin) {
+    if (canAdd) {
       api.getPendingMembers().then(setPending).catch((err) => setError(err.message));
     }
-  }, [isAdmin]);
+  }, [canAdd]);
 
   const handleCreate = async (e) => {
     e.preventDefault();
@@ -150,7 +150,7 @@ export default function TeamPage() {
         </form>
       )}
 
-      {isAdmin && pending.length > 0 && (
+      {canAdd && pending.length > 0 && (
         <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 space-y-3">
           <h3 className="text-sm font-bold text-amber-800">
             Pending Account Approvals ({pending.length})
