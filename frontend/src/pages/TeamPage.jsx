@@ -8,6 +8,7 @@ export default function TeamPage() {
   const canAdd = isAdmin || user.role === "MANAGER";
 
   const [members, setMembers] = useState([]);
+  const [pending, setPending] = useState([]);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
   const [form, setForm] = useState({
@@ -20,7 +21,10 @@ export default function TeamPage() {
 
   useEffect(() => {
     api.getMembers().then(setMembers).catch((err) => setError(err.message));
-  }, []);
+    if (isAdmin) {
+      api.getPendingMembers().then(setPending).catch((err) => setError(err.message));
+    }
+  }, [isAdmin]);
 
   const handleCreate = async (e) => {
     e.preventDefault();
@@ -44,7 +48,28 @@ export default function TeamPage() {
     }
   };
 
+  const handleApproval = async (id, status) => {
+    setError("");
+    setSuccess("");
+    try {
+      const updated = await api.reviewMemberApproval(id, status);
+      setPending((prev) => prev.filter((m) => m.id !== id));
+      if (status === "APPROVED") {
+        setMembers((prev) =>
+          [...prev, updated].sort((a, b) => a.name.localeCompare(b.name))
+        );
+        setSuccess(`Approved ${updated.name} (${updated.role})`);
+      } else {
+        setSuccess(`Rejected registration for ${updated.name}`);
+      }
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
   const handleDeactivate = async (id) => {
+    setError("");
+    setSuccess("");
     try {
       await api.deactivateMember(id);
       setMembers((prev) => prev.filter((m) => m.id !== id));
@@ -123,6 +148,44 @@ export default function TeamPage() {
             + Add Member
           </button>
         </form>
+      )}
+
+      {isAdmin && pending.length > 0 && (
+        <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 space-y-3">
+          <h3 className="text-sm font-bold text-amber-800">
+            Pending Account Approvals ({pending.length})
+          </h3>
+          <div className="divide-y divide-amber-200">
+            {pending.map((m) => (
+              <div
+                key={m.id}
+                className="flex items-center justify-between py-2 text-sm"
+              >
+                <div>
+                  <span className="font-semibold text-slate-800">{m.name}</span>{" "}
+                  <span className="text-slate-600">({m.email})</span>
+                  <span className="ml-2 text-xs font-semibold px-2 py-0.5 rounded bg-amber-100 text-amber-800">
+                    {m.role} • {m.department}
+                  </span>
+                </div>
+                <div className="space-x-3">
+                  <button
+                    onClick={() => handleApproval(m.id, "APPROVED")}
+                    className="text-xs font-semibold text-emerald-700 hover:underline"
+                  >
+                    Approve
+                  </button>
+                  <button
+                    onClick={() => handleApproval(m.id, "REJECTED")}
+                    className="text-xs font-semibold text-rose-700 hover:underline"
+                  >
+                    Reject
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
       )}
 
       <div className="bg-white rounded-xl border border-slate-200 overflow-hidden shadow-sm">

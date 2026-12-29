@@ -1,5 +1,6 @@
 package com.worksphere.backend.security;
 
+import com.worksphere.backend.model.ApprovalStatus;
 import com.worksphere.backend.model.TeamMember;
 import com.worksphere.backend.repository.TeamMemberRepository;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -24,7 +25,8 @@ public class CustomUserDetailsService implements UserDetailsService {
     public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
         TeamMember member = memberRepository.findByEmail(email)
                 .filter(TeamMember::isActive)
-                .orElseThrow(() -> new UsernameNotFoundException("Active user not found: " + email));
+                .filter(m -> m.getApprovalStatus() == ApprovalStatus.APPROVED)
+                .orElseThrow(() -> new UsernameNotFoundException("Approved active user not found: " + email));
 
         return new User(
                 member.getEmail(),

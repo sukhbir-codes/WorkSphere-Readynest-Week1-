@@ -57,6 +57,9 @@ export const api = {
   reviewLeave: (id, status) =>
     request(`/leaves/${id}/status`, { method: "PATCH", body: JSON.stringify({ status }) }),
 
-
+  getPendingMembers: () => request("/members/pending"),
+  reviewMemberApproval: (id, status) =>
+    request(`/members/${id}/approval`, { method: "PATCH", body: JSON.stringify({ status }) }),
+  
   getAuditLogs: () => request("/audit-logs"),
 };

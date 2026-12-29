@@ -3,6 +3,8 @@ package com.worksphere.backend.service;
 import com.worksphere.backend.dto.auth.AuthResponse;
 import com.worksphere.backend.dto.auth.LoginRequest;
 import com.worksphere.backend.dto.auth.RegisterRequest;
+import com.worksphere.backend.model.ApprovalStatus;
+import com.worksphere.backend.model.Role;
 import com.worksphere.backend.model.TeamMember;
 import com.worksphere.backend.repository.TeamMemberRepository;
 import com.worksphere.backend.security.JwtService;
@@ -37,31 +39,52 @@ public class AuthService {
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
-        if (memberRepository.existsByEmail(request.email())) {
+        String normalizedEmail = request.email().trim().toLowerCase();
+        if (memberRepository.existsByEmail(normalizedEmail)) {
             throw new IllegalArgumentException("Email is already registered");
         }
 
-        TeamMember member = new TeamMember(
-                request.name(),
-                request.email().toLowerCase(),
-                passwordEncoder.encode(request.password()),
-                request.role(),
-                request.department()
-        );
-        TeamMember saved = memberRepository.save(member);
-        auditLogService.record(saved.getEmail(), "REGISTER", "TeamMember", saved.getId(), "New account created");
+        // Fail-closed: self-registration cannot grant ADMIN or immediate login
+        Role requestedRole = (request.role() == Role.ADMIN) ? Role.EMPLOYEE : request.role();
 
-        String token = jwtService.generateToken(saved.getEmail(), saved.getRole().name());
-        return new AuthResponse(token, saved.getId(), saved.getName(), saved.getEmail(), saved.getRole(), saved.getDepartment());
+        TeamMember member = new TeamMember(
+                request.name().trim(),
+                normalizedEmail,
+                passwordEncoder.encode(request.password()),
+                requestedRole,
+                request.department().trim()
+        );
+        member.setApprovalStatus(ApprovalStatus.PENDING);
+
+        TeamMember saved = memberRepository.save(member);
+        auditLogService.record(
+                saved.getEmail(),
+                "REGISTER_PENDING",
+                "TeamMember",
+                saved.getId(),
+                "Registration submitted awaiting admin approval"
+        );
+
+        // No JWT issued until approved
+        return new AuthResponse(null, saved.getId(), saved.getName(), saved.getEmail(), saved.getRole(), saved.getDepartment());
     }
 
     public AuthResponse login(LoginRequest request) {
-        String email = request.email().toLowerCase();
-        authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(email, request.password()));
-
+        String email = request.email().trim().toLowerCase();
         TeamMember member = memberRepository.findByEmail(email)
-                .filter(TeamMember::isActive)
-                .orElseThrow(() -> new IllegalArgumentException("Account is inactive or not found"));
+                .orElseThrow(() -> new IllegalArgumentException("Invalid email or password"));
+
+        if (!member.isActive()) {
+            throw new IllegalArgumentException("Account is inactive");
+        }
+        if (member.getApprovalStatus() == ApprovalStatus.PENDING) {
+            throw new IllegalArgumentException("Your account is awaiting admin approval");
+        }
+        if (member.getApprovalStatus() == ApprovalStatus.REJECTED) {
+            throw new IllegalArgumentException("Your registration request was rejected");
+        }
+
+        authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(email, request.password()));
 
         String token = jwtService.generateToken(member.getEmail(), member.getRole().name());
         return new AuthResponse(token, member.getId(), member.getName(), member.getEmail(), member.getRole(), member.getDepartment());

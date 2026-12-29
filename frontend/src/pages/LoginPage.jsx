@@ -11,17 +11,25 @@ export default function LoginPage() {
   const [role, setRole] = useState("EMPLOYEE");
   const [department, setDepartment] = useState("Engineering");
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const [loading, setLoading] = useState(false);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError("");
+    setNotice("");
     setLoading(true);
     try {
       if (mode === "register") {
         await api.register({ name, email, password, role, department });
+        setNotice(
+          "Account submitted! An Admin must approve your account before you can sign in."
+        );
+        setMode("login");
+        setPassword("");
+      } else {
+        await login(email, password);
       }
-      await login(email, password);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -32,6 +40,7 @@ export default function LoginPage() {
   const quickFill = (demoEmail, demoPass) => {
     setMode("login");
     setError("");
+    setNotice("");
     setEmail(demoEmail);
     setPassword(demoPass);
   };
@@ -53,18 +62,30 @@ export default function LoginPage() {
         <div className="grid grid-cols-2 bg-slate-950 p-1 rounded-lg border border-slate-800">
           <button
             type="button"
-            onClick={() => { setMode("login"); setError(""); }}
+            onClick={() => {
+              setMode("login");
+              setError("");
+              setNotice("");
+            }}
             className={`py-1.5 text-xs font-semibold rounded-md transition ${
-              mode === "login" ? "bg-cyan-500 text-slate-950" : "text-slate-400 hover:text-slate-200"
+              mode === "login"
+                ? "bg-cyan-500 text-slate-950"
+                : "text-slate-400 hover:text-slate-200"
             }`}
           >
             Sign In
           </button>
           <button
             type="button"
-            onClick={() => { setMode("register"); setError(""); }}
+            onClick={() => {
+              setMode("register");
+              setError("");
+              setNotice("");
+            }}
             className={`py-1.5 text-xs font-semibold rounded-md transition ${
-              mode === "register" ? "bg-cyan-500 text-slate-950" : "text-slate-400 hover:text-slate-200"
+              mode === "register"
+                ? "bg-cyan-500 text-slate-950"
+                : "text-slate-400 hover:text-slate-200"
             }`}
           >
             Sign Up
@@ -74,6 +95,12 @@ export default function LoginPage() {
         {error && (
           <p className="text-xs text-rose-400 bg-rose-950/60 border border-rose-800 p-2.5 rounded-lg">
             {error}
+          </p>
+        )}
+
+        {notice && (
+          <p className="text-xs text-emerald-300 bg-emerald-950/60 border border-emerald-800 p-2.5 rounded-lg">
+            {notice}
           </p>
         )}
 
@@ -136,8 +163,12 @@ export default function LoginPage() {
           className="w-full bg-cyan-500 hover:bg-cyan-400 text-slate-950 font-semibold py-2.5 rounded-lg text-sm transition disabled:opacity-60"
         >
           {loading
-            ? mode === "login" ? "Signing in..." : "Creating account..."
-            : mode === "login" ? "Sign In" : "Create Account"}
+            ? mode === "login"
+              ? "Signing in..."
+              : "Creating account..."
+            : mode === "login"
+            ? "Sign In"
+            : "Create Account"}
         </button>
 
         {/* One-click Demo Switcher */}

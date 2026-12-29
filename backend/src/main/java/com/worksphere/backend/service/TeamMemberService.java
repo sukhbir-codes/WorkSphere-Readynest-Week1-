@@ -3,6 +3,7 @@ package com.worksphere.backend.service;
 import com.worksphere.backend.dto.member.CreateMemberRequest;
 import com.worksphere.backend.dto.member.MemberResponse;
 import com.worksphere.backend.exception.ResourceNotFoundException;
+import com.worksphere.backend.model.ApprovalStatus;
 import com.worksphere.backend.model.Role;
 import com.worksphere.backend.model.TeamMember;
 import com.worksphere.backend.repository.TeamMemberRepository;
@@ -35,19 +36,54 @@ public class TeamMemberService {
                 .orElseThrow(() -> new ResourceNotFoundException("User not found: " + email));
 
         if (current.getRole() == Role.ADMIN) {
-            return memberRepository.findByActiveTrueOrderByNameAsc().stream()
+            return memberRepository
+                    .findByActiveTrueAndApprovalStatusOrderByNameAsc(ApprovalStatus.APPROVED)
+                    .stream()
                     .map(MemberResponse::from)
                     .toList();
         }
         if (current.getRole() == Role.MANAGER) {
             return memberRepository
-                    .findByActiveTrueAndRoleAndManagerIdOrderByNameAsc(Role.EMPLOYEE, current.getId())
+                    .findByActiveTrueAndApprovalStatusAndRoleAndManagerIdOrderByNameAsc(
+                            ApprovalStatus.APPROVED, Role.EMPLOYEE, current.getId()
+                    )
                     .stream()
                     .map(MemberResponse::from)
                     .toList();
         }
-        // Employees only see themselves
         return List.of(MemberResponse.from(current));
+    }
+
+    @Transactional(readOnly = true)
+    public List<MemberResponse> getPendingMembers() {
+        return memberRepository
+                .findByActiveTrueAndApprovalStatusOrderByNameAsc(ApprovalStatus.PENDING)
+                .stream()
+                .map(MemberResponse::from)
+                .toList();
+    }
+
+    @Transactional
+    public MemberResponse reviewMember(Long id, ApprovalStatus status, String actorEmail) {
+        if (status == ApprovalStatus.PENDING) {
+            throw new IllegalArgumentException("Approval status must be APPROVED or REJECTED");
+        }
+        TeamMember member = memberRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Team member not found: " + id));
+
+        member.setApprovalStatus(status);
+        if (status == ApprovalStatus.REJECTED) {
+            member.setActive(false);
+        }
+        TeamMember saved = memberRepository.save(member);
+        auditLogService.record(
+                actorEmail,
+                "APPROVAL_" + status.name(),
+                "TeamMember",
+                id,
+                "Marked " + member.getEmail() + " as " + status
+        );
+        return MemberResponse.from(saved);
     }
 
     @Transactional
@@ -60,7 +96,6 @@ public class TeamMemberService {
             throw new IllegalArgumentException("Email is already registered: " + normalizedEmail);
         }
 
-        // Managers can only create EMPLOYEEs directly under themselves
         Role targetRole = (actor.getRole() == Role.MANAGER) ? Role.EMPLOYEE : req.role();
 
         TeamMember member = new TeamMember(
@@ -70,6 +105,7 @@ public class TeamMemberService {
                 targetRole,
                 req.department().trim()
         );
+        member.setApprovalStatus(ApprovalStatus.APPROVED);
 
         if (actor.getRole() == Role.MANAGER) {
             member.setManager(actor);
