@@ -62,12 +62,12 @@ export const api = {
     request(`/members/${id}/approval`, { method: "PATCH", body: JSON.stringify({ status }) }),
 
   assignManager: (id, managerId) =>
-  request(
-    managerId != null
-      ? `/api/members/${id}/manager?managerId=${managerId}`
-      : `/api/members/${id}/manager`,
-    { method: "PATCH" }
-  ),
+    request(
+      managerId != null
+        ? `/members/${id}/manager?managerId=${managerId}`
+        : `/members/${id}/manager`,
+      { method: "PATCH" }
+    ),
   
   getAuditLogs: () => request("/audit-logs"),
 };
