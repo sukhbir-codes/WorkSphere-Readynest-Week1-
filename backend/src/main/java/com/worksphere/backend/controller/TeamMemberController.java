@@ -60,4 +60,14 @@ public class TeamMemberController {
         memberService.deactivateMember(id, auth.getName());
         return ResponseEntity.noContent().build();
     }
+
+    @PatchMapping("/{id}/manager")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    public ResponseEntity<MemberResponse> assignManager(
+            @PathVariable Long id,
+            @RequestParam(required = false) Long managerId,
+            Authentication auth
+    ) {
+        return ResponseEntity.ok(memberService.assignManager(id, managerId, auth.getName()));
+    }
 }

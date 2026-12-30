@@ -156,4 +156,46 @@ public class TeamMemberService {
         memberRepository.save(member);
         auditLogService.record(actorEmail, "DEACTIVATE", "TeamMember", id, "Deactivated " + member.getEmail());
     }
+
+    @Transactional
+    public MemberResponse assignManager(Long memberId, Long managerId, String actorEmail) {
+        TeamMember actor = memberRepository.findByEmail(actorEmail)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found: " + actorEmail));
+
+        TeamMember member = memberRepository.findById(memberId)
+                .orElseThrow(() -> new ResourceNotFoundException("Team member not found: " + memberId));
+
+        if (member.getRole() != Role.EMPLOYEE) {
+            throw new IllegalArgumentException("Only EMPLOYEE accounts can be assigned to a manager");
+        }
+
+        if (actor.getRole() == Role.MANAGER) {
+            if (member.getManager() != null && !member.getManager().getId().equals(actor.getId())) {
+                throw new AccessDeniedException("Employee is already assigned to another manager");
+            }
+            member.setManager(actor);
+        } else {
+            if (managerId == null) {
+                member.setManager(null);
+            } else {
+                TeamMember manager = memberRepository.findById(managerId)
+                        .orElseThrow(() -> new ResourceNotFoundException("Manager not found: " + managerId));
+                if (manager.getRole() != Role.MANAGER) {
+                    throw new IllegalArgumentException("Selected user is not a MANAGER");
+                }
+                member.setManager(manager);
+            }
+        }
+
+        TeamMember saved = memberRepository.save(member);
+        auditLogService.record(
+                actorEmail,
+                "ASSIGN_MANAGER",
+                "TeamMember",
+                saved.getId(),
+                "Assigned " + saved.getEmail() + " to manager " +
+                        (saved.getManager() != null ? saved.getManager().getEmail() : "NONE")
+        );
+        return MemberResponse.from(saved);
+    }
 }

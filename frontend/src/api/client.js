@@ -60,6 +60,14 @@ export const api = {
   getPendingMembers: () => request("/members/pending"),
   reviewMemberApproval: (id, status) =>
     request(`/members/${id}/approval`, { method: "PATCH", body: JSON.stringify({ status }) }),
+
+  assignManager: (id, managerId) =>
+  request(
+    managerId != null
+      ? `/api/members/${id}/manager?managerId=${managerId}`
+      : `/api/members/${id}/manager`,
+    { method: "PATCH" }
+  ),
   
   getAuditLogs: () => request("/audit-logs"),
 };
