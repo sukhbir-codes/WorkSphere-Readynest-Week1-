@@ -10,8 +10,8 @@ public record MemberResponse(
         String email,
         Role role,
         String department,
-        boolean active,
-        ApprovalStatus approvalStatus
+        ApprovalStatus approvalStatus,
+        Long managerId
 ) {
     public static MemberResponse from(TeamMember m) {
         return new MemberResponse(
@@ -20,8 +20,8 @@ public record MemberResponse(
                 m.getEmail(),
                 m.getRole(),
                 m.getDepartment(),
-                m.isActive(),
-                m.getApprovalStatus()
+                m.getApprovalStatus(),
+                m.getManager() != null ? m.getManager().getId() : null
         );
     }
 }
