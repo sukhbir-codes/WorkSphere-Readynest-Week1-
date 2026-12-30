@@ -18,7 +18,7 @@ export default function TeamPage() {
     role: "EMPLOYEE",
     department: "Engineering",
   });
-
+  const managers = members.filter((m) => m.role === "MANAGER");
   useEffect(() => {
     api.getMembers().then(setMembers).catch((err) => setError(err.message));
     if (canAdd) {
@@ -78,6 +78,23 @@ export default function TeamPage() {
     }
   };
 
+  const handleAssignManager = async (memberId, managerId) => {
+    setError("");
+    setSuccess("");
+    try {
+      const updated = await api.assignManager(
+        memberId,
+        managerId ? Number(managerId) : null
+      );
+      setMembers((prev) =>
+        prev.map((m) => (m.id === updated.id ? updated : m))
+      );
+      setSuccess(`Updated manager for ${updated.name}`);
+    } catch (err) {
+      setError(err.message);
+    }
+  };
+
   return (
     <div className="space-y-6">
       <h2 className="text-2xl font-bold text-slate-800">My Team</h2>
@@ -124,16 +141,31 @@ export default function TeamPage() {
             className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
           />
           {isAdmin && (
-            <select
-              value={form.role}
-              onChange={(e) => setForm({ ...form, role: e.target.value })}
-              className="border border-slate-300 rounded-lg px-3 py-2 text-sm"
-            >
-              <option value="EMPLOYEE">Employee</option>
-              <option value="MANAGER">Manager</option>
-              <option value="ADMIN">Admin</option>
-            </select>
-          )}
+                  <td className="px-4 py-3 text-right space-x-3">
+                    {m.role === "EMPLOYEE" && (
+                      <select
+                        value={m.managerId ?? ""}
+                        onChange={(e) => handleAssignManager(m.id, e.target.value)}
+                        className="border border-slate-300 rounded px-2 py-1 text-xs"
+                      >
+                        <option value="">No Manager</option>
+                        {managers.map((mgr) => (
+                          <option key={mgr.id} value={mgr.id}>
+                            {mgr.name}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                    {m.id !== user.id && (
+                      <button
+                        onClick={() => handleDeactivate(m.id)}
+                        className="text-xs text-rose-600 hover:underline font-medium"
+                      >
+                        Deactivate
+                      </button>
+                    )}
+                  </td>
+                )}
           <input
             required
             placeholder="Department"
